@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- The repo uses SHA-256 object IDs, which SourceLink rejects as commit hashes. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>
