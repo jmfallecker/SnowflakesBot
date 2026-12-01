@@ -1,0 +1,31 @@
+{
+  "rules": [
+    {
+      "enabled": true,
+      "name": "transcripts-tier-and-delete",
+      "type": "Lifecycle",
+      "definition": {
+        "filters": { "blobTypes": [ "blockBlob" ], "prefixMatch": [ "transcripts/" ] },
+        "actions": {
+          "baseBlob": {
+            "tierToArchive": { "daysAfterCreationGreaterThan": 90 },
+            "delete": { "daysAfterCreationGreaterThan": 372 }
+          }
+        }
+      }
+    },
+    {
+      "enabled": true,
+      "name": "rehydrated-cleanup",
+      "type": "Lifecycle",
+      "definition": {
+        "filters": { "blobTypes": [ "blockBlob" ], "prefixMatch": [ "transcript-rehydrated/" ] },
+        "actions": {
+          "baseBlob": {
+            "delete": { "daysAfterCreationGreaterThan": 7 }
+          }
+        }
+      }
+    }
+  ]
+}

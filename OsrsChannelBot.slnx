@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OsrsChannelBot/OsrsChannelBot.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OsrsChannelBot.Tests/OsrsChannelBot.Tests.csproj" />
+  </Folder>
+</Solution>
