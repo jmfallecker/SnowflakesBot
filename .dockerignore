@@ -1,5 +1,8 @@
 **/bin/
 **/obj/
-**/data/
+**/data/work/
+**/*.db
+**/*.db-shm
+**/*.db-wal
 tests/
 *.md
