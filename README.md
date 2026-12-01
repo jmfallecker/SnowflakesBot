@@ -17,6 +17,10 @@ imports, lookalike detection and mod tooling.
 
 ## Setup
 
+**Full manual setup guide: [docs/SETUP.md](docs/SETUP.md)** covers the Discord app and server, Azure storage
+and budget, secrets, configuration, hosting, backups, going live and the test server. The summary below
+is a quick reference.
+
 1. **Discord app:** enable the Message Content intent. Invite with Manage Channels, Manage Roles, View Channels,
    Read Message History, Send Messages, Attach Files, Manage Messages, Pin Messages, Bypass Slowmode, and the
    `applications.commands` scope. Put the bot's role above every role it overrides.
