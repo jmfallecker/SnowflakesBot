@@ -66,8 +66,8 @@ public sealed class DiscordRest
         ulong channelId, string? name = null, IEnumerable<OverwriteSpec>? overwrites = null, CancellationToken ct = default)
     {
         var body = new Dictionary<string, object>();
-        if (name != null) body["name"] = name;
-        if (overwrites != null) body["permission_overwrites"] = overwrites.Select(ToDto).ToList();
+        if (name is not null) body["name"] = name;
+        if (overwrites is not null) body["permission_overwrites"] = overwrites.Select(ToDto).ToList();
         if (body.Count == 0) return;
         await SendAsync<JsonElement>(HttpMethod.Patch, $"channels/{channelId}", body, $"PATCH channels/{channelId}", ct);
     }
@@ -94,7 +94,7 @@ public sealed class DiscordRest
         {
             await SendAsync<JsonElement>(HttpMethod.Delete, $"channels/{channelId}", null, $"DELETE channels/{channelId}", ct);
         }
-        catch (DiscordRestException e) when (e.Status == HttpStatusCode.NotFound)
+        catch (DiscordRestException e) when (e.Status is HttpStatusCode.NotFound)
         {
             // Already gone.
         }
@@ -108,7 +108,7 @@ public sealed class DiscordRest
                 await Task.Delay(resetAt - DateTime.UtcNow, ct);
 
             using var req = new HttpRequestMessage(method, path);
-            if (body != null) req.Content = JsonContent.Create(body, options: Json);
+            if (body is not null) req.Content = JsonContent.Create(body, options: Json);
             using var res = await _http.SendAsync(req, ct);
 
             if (res.Headers.TryGetValues("X-RateLimit-Remaining", out var rem) && rem.First() == "0"
@@ -116,7 +116,7 @@ public sealed class DiscordRest
                 && double.TryParse(after.First(), CultureInfo.InvariantCulture, out var secs))
                 _bucketResetAt[bucket] = DateTime.UtcNow.AddSeconds(secs);
 
-            if (res.StatusCode == HttpStatusCode.TooManyRequests && attempt < 8)
+            if (res.StatusCode is HttpStatusCode.TooManyRequests && attempt < 8)
             {
                 var retry = 1.0;
                 try
@@ -136,7 +136,7 @@ public sealed class DiscordRest
             }
             if (!res.IsSuccessStatusCode)
                 throw new DiscordRestException(res.StatusCode, await res.Content.ReadAsStringAsync(ct));
-            if (res.StatusCode == HttpStatusCode.NoContent || typeof(T) == typeof(JsonElement)) return default;
+            if (res.StatusCode is HttpStatusCode.NoContent || typeof(T) == typeof(JsonElement)) return default;
             return await res.Content.ReadFromJsonAsync<T>(Json, ct);
         }
     }

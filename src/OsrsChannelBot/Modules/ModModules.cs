@@ -34,7 +34,7 @@ public sealed class ChannelModule(
         await using (var db = await dbf.CreateDbContextAsync())
         {
             var ac = await db.AccountChannels.FindAsync(channel.Id);
-            if (ac == null || ac.State == ChannelState.Deleted)
+            if (ac is null || ac.State is ChannelState.Deleted)
             {
                 await ReplyAsync("That isn't a managed account channel.");
                 return;
@@ -51,7 +51,7 @@ public sealed class ChannelModule(
         [Summary(description: "yyyy-MM-dd or yyyy-MM-dd HH:mm; leave out for indefinite")] string? until = null)
     {
         DateTime? untilUtc = null;
-        if (until != null)
+        if (until is not null)
         {
             if (!DateTime.TryParseExact(until.Trim(), ["yyyy-MM-dd", "yyyy-MM-dd HH:mm"], CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var local))
@@ -69,12 +69,12 @@ public sealed class ChannelModule(
         }
         await using var db = await dbf.CreateDbContextAsync();
         var ac = await db.AccountChannels.FindAsync(channel.Id);
-        if (ac == null || ac.State == ChannelState.Deleted)
+        if (ac is null || ac.State is ChannelState.Deleted)
         {
             await ReplyAsync("That isn't a managed account channel.");
             return;
         }
-        ac.ExemptIndefinitely = untilUtc == null;
+        ac.ExemptIndefinitely = untilUtc is null;
         ac.ExemptUntilUtc = untilUtc;
         await db.SaveChangesAsync();
         var detail = untilUtc is { } u ? $"until {Fmt.When(u)}" : "indefinitely";
@@ -87,12 +87,12 @@ public sealed class ChannelModule(
     {
         await using var db = await dbf.CreateDbContextAsync();
         var ac = await db.AccountChannels.FindAsync(channel.Id);
-        if (ac == null || ac.State == ChannelState.Deleted)
+        if (ac is null || ac.State is ChannelState.Deleted)
         {
             await ReplyAsync("That isn't a managed account channel.");
             return;
         }
-        if (!ac.ExemptIndefinitely && ac.ExemptUntilUtc == null)
+        if (!ac.ExemptIndefinitely && ac.ExemptUntilUtc is null)
         {
             await ReplyAsync("That channel isn't exempt.");
             return;
@@ -100,7 +100,7 @@ public sealed class ChannelModule(
         ac.ExemptIndefinitely = false;
         ac.ExemptUntilUtc = null;
         var protect = DateTime.UtcNow + guild.Options.ImportGrace;
-        if (ac.ProtectedUntilUtc == null || ac.ProtectedUntilUtc < protect) ac.ProtectedUntilUtc = protect;
+        if (ac.ProtectedUntilUtc is null || ac.ProtectedUntilUtc < protect) ac.ProtectedUntilUtc = protect;
         await db.SaveChangesAsync();
         await audit.LogAsync(Context.User.Id, "Exemption ended", channel.Id, $"protected until {Fmt.When(protect)}");
         await ReplyAsync($"<#{channel.Id}> is no longer exempt. Nothing happens to it before {Fmt.When(protect)}.");
@@ -110,7 +110,7 @@ public sealed class ChannelModule(
     public async Task Posting(ITextChannel channel, PostingSetting setting)
     {
         await DeferAsync(ephemeral: true);
-        await ReplyAsync(await channels.SetPostingAsync(channel.Id, setting == PostingSetting.open, Context.User.Id));
+        await ReplyAsync(await channels.SetPostingAsync(channel.Id, setting is PostingSetting.open, Context.User.Id));
     }
 }
 
@@ -123,13 +123,13 @@ public sealed class RestrictionModule(RestrictionService restrictions) : BotModu
         [Summary(description: "New restriction name")] string? name = null,
         [Summary(description: "Existing category to adopt"), ChannelTypes(ChannelType.Category)] ICategoryChannel? category = null)
     {
-        if ((name == null) == (category == null))
+        if ((name is null) == (category is null))
         {
             await ReplyAsync("Give exactly one of `name` or `category`.");
             return;
         }
         await DeferAsync(ephemeral: true);
-        await ReplyAsync(name != null
+        await ReplyAsync(name is not null
             ? await restrictions.AddAsync(name, Context.User.Id)
             : await restrictions.AdoptAsync(category!.Id, Context.User.Id));
     }
@@ -210,7 +210,7 @@ public sealed class OpsModule(StructuralQueue queue, RestrictionService restrict
     [SlashCommand("reconcile", "Force a re-layout (mods)")]
     public async Task Reconcile([Autocomplete(typeof(RestrictionAutocomplete))] string? restriction = null)
     {
-        if (restriction != null)
+        if (restriction is not null)
         {
             if (await restrictions.FindAsync(restriction) is not { } r) { await ReplyAsync("Unknown restriction."); return; }
             queue.MarkDirty(r.Id);
@@ -252,7 +252,7 @@ public sealed class ImportModule(ImportService imports, RestrictionService restr
         if (await restrictions.FindAsync(restriction) is not { } r) { await ReplyAsync("Unknown restriction."); return; }
         await DeferAsync(ephemeral: true);
         await ReplyAsync(await imports.StageChannelAsync(channel.Id, r.Id, Context.User.Id, owner?.Id, account,
-            posting == null ? null : posting == "open"));
+            posting is null ? null : posting == "open"));
     }
 
     [SlashCommand("skip", "Remove a channel from the staged import")]

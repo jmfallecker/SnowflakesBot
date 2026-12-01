@@ -14,7 +14,7 @@ public sealed class StorageRequests(IDbContextFactory<BotDbContext> dbf, GuildCo
     {
         await using var db = await dbf.CreateDbContextAsync();
         var ac = await OwnedAsync(db, ownerId, account);
-        if (ac == null) return OpResult.Fail("You have no channel by that name.");
+        if (ac is null) return OpResult.Fail("You have no channel by that name.");
         if (await db.StorageIncreaseRequests.AnyAsync(r => r.ChannelId == ac.DiscordId && r.Status == RequestStatus.Pending))
             return OpResult.Fail("A request for this channel is already waiting for moderators.");
 
@@ -34,7 +34,7 @@ public sealed class StorageRequests(IDbContextFactory<BotDbContext> dbf, GuildCo
     {
         await using var db = await dbf.CreateDbContextAsync();
         var req = await db.StorageIncreaseRequests.FindAsync(requestId);
-        if (req == null) return null;
+        if (req is null) return null;
         var ac = await db.AccountChannels.FindAsync(req.ChannelId);
         return O.LimitFor(ac?.StorageLimitBytes) + O.StorageIncreaseStep;
     }
@@ -43,8 +43,8 @@ public sealed class StorageRequests(IDbContextFactory<BotDbContext> dbf, GuildCo
     {
         await using var db = await dbf.CreateDbContextAsync();
         var req = await db.StorageIncreaseRequests.FindAsync(requestId);
-        if (req == null) return OpResult.Fail("Unknown request.");
-        if (req.Status != RequestStatus.Pending) return OpResult.Fail($"This request is already {req.Status}.");
+        if (req is null) return OpResult.Fail("Unknown request.");
+        if (req.Status is not RequestStatus.Pending) return OpResult.Fail($"This request is already {req.Status}.");
         var ac = await db.AccountChannels.FindAsync(req.ChannelId);
         req.DecidedBy = modId;
         req.DecidedUtc = DateTime.UtcNow;
@@ -52,7 +52,7 @@ public sealed class StorageRequests(IDbContextFactory<BotDbContext> dbf, GuildCo
         {
             req.Status = RequestStatus.Approved;
             req.NewLimitBytes = limit;
-            if (ac != null) SetLimit(ac, limit);
+            if (ac is not null) SetLimit(ac, limit);
         }
         else
         {
@@ -76,7 +76,7 @@ public sealed class StorageRequests(IDbContextFactory<BotDbContext> dbf, GuildCo
     {
         await using var db = await dbf.CreateDbContextAsync();
         var ac = await db.AccountChannels.FindAsync(channelId);
-        if (ac == null) return OpResult.Fail("That isn't a managed account channel.");
+        if (ac is null) return OpResult.Fail("That isn't a managed account channel.");
         SetLimit(ac, limit);
         await db.SaveChangesAsync();
         await audit.LogAsync(modId, "Storage limit set", channelId, Fmt.Bytes(limit));
@@ -91,7 +91,7 @@ public sealed class StorageRequests(IDbContextFactory<BotDbContext> dbf, GuildCo
         var stale = await db.StorageIncreaseRequests
             .Where(r => r.Status == RequestStatus.Pending && r.RequestedUtc <= now - O.StorageRequestRepostAfter)
             .ToListAsync();
-        foreach (var r in stale.Where(r => r.LastRepostedUtc == null || r.LastRepostedUtc <= now.AddHours(-23)))
+        foreach (var r in stale.Where(r => r.LastRepostedUtc is null || r.LastRepostedUtc <= now.AddHours(-23)))
         {
             if (await db.AccountChannels.FindAsync(r.ChannelId) is not { } ac) continue;
             await PostToModsAsync(r, ac, repost: true);
@@ -104,7 +104,7 @@ public sealed class StorageRequests(IDbContextFactory<BotDbContext> dbf, GuildCo
     {
         await using var db = await dbf.CreateDbContextAsync();
         var ac = await OwnedAsync(db, ownerId, account);
-        if (ac == null) return "You have no channel by that name.";
+        if (ac is null) return "You have no channel by that name.";
         var pending = await db.StorageIncreaseRequests.AnyAsync(r => r.ChannelId == ac.DiscordId && r.Status == RequestStatus.Pending);
         return Usage(ac) + (pending ? "\nAn increase request is waiting for moderators." : "");
     }

@@ -78,7 +78,7 @@ public sealed class CostService(
     {
         var day = DateTime.UtcNow.Date;
         var snap = await db.CostSnapshots.FindAsync(day);
-        if (snap == null)
+        if (snap is null)
         {
             snap = new CostSnapshot { DayUtc = DateTime.SpecifyKind(day, DateTimeKind.Utc) };
             db.CostSnapshots.Add(snap);

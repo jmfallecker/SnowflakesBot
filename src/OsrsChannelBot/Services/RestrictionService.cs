@@ -55,16 +55,16 @@ public sealed class RestrictionService(
         {
             var snap = await rest.GetGuildChannelsAsync(ct);
             var cat = snap.FirstOrDefault(c => c.Id == categoryId && c.IsCategory);
-            if (cat == null) return (OpResult.Fail("That category doesn't exist."), 0, new List<ulong>());
+            if (cat is null) return (OpResult.Fail("That category doesn't exist."), 0, new List<ulong>());
             await using var db = await dbf.CreateDbContextAsync(ct);
             var managed = (await db.RestrictionCategories.Select(c => c.DiscordId).ToListAsync(ct)).ToHashSet();
             if (managed.Contains(categoryId)) return (OpResult.Fail("That category is already managed."), 0, new List<ulong>());
 
             var name = cat.Name;
             var r = (await db.Restrictions.ToListAsync(ct)).FirstOrDefault(x => x.Name == name);
-            if (r != null && await db.RestrictionCategories.AnyAsync(c => c.RestrictionId == r.Id, ct))
+            if (r is not null && await db.RestrictionCategories.AnyAsync(c => c.RestrictionId == r.Id, ct))
                 return (OpResult.Fail($"**{name}** already has managed categories."), 0, new List<ulong>());
-            if (r == null)
+            if (r is null)
             {
                 r = new Restriction { Name = name };
                 db.Restrictions.Add(r);
@@ -75,7 +75,7 @@ public sealed class RestrictionService(
             foreach (var c in snap.Where(c => c.IsCategory && !managed.Contains(c.Id)))
             {
                 var m = c.Id == categoryId ? (CategoryKind.Active, 1) : Naming.Parse(c.Name, name);
-                if (m == null || (c.Id != categoryId && m.Value == (CategoryKind.Active, 1))) continue;
+                if (m is null || (c.Id != categoryId && m.Value == (CategoryKind.Active, 1))) continue;
                 db.RestrictionCategories.Add(new RestrictionCategory
                 {
                     DiscordId = c.Id, RestrictionId = r.Id, Kind = m.Value.Item1, Page = m.Value.Item2,
@@ -101,7 +101,7 @@ public sealed class RestrictionService(
         {
             await using var db = await dbf.CreateDbContextAsync(ct);
             var r = await db.Restrictions.FindAsync([restrictionId], ct);
-            if (r == null) return OpResult.Fail("Unknown restriction.");
+            if (r is null) return OpResult.Fail("Unknown restriction.");
             if (await db.AccountChannels.AnyAsync(c => c.RestrictionId == r.Id && c.State != ChannelState.Deleted, ct)
                 || await db.ImportItems.AnyAsync(i => i.RestrictionId == r.Id, ct))
                 return OpResult.Fail($"**{r.Name}** still has channels. Move or merge them first.");
@@ -122,7 +122,7 @@ public sealed class RestrictionService(
             name = name.Trim();
             await using var db = await dbf.CreateDbContextAsync(ct);
             var r = await db.Restrictions.FindAsync([restrictionId], ct);
-            if (r == null) return OpResult.Fail("Unknown restriction.");
+            if (r is null) return OpResult.Fail("Unknown restriction.");
             if ((await db.Restrictions.ToListAsync(ct)).Any(x => x.Id != r.Id && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 return OpResult.Fail("A restriction with that name already exists.");
             var old = r.Name;
@@ -140,7 +140,7 @@ public sealed class RestrictionService(
             await using var db = await dbf.CreateDbContextAsync(ct);
             var from = await db.Restrictions.FindAsync([fromId], ct);
             var into = await db.Restrictions.FindAsync([intoId], ct);
-            if (from == null || into == null) return OpResult.Fail("Unknown restriction.");
+            if (from is null || into is null) return OpResult.Fail("Unknown restriction.");
             if (await db.ImportItems.AnyAsync(i => i.RestrictionId == fromId || i.RestrictionId == intoId, ct))
                 return OpResult.Fail("Finish or cancel the staged import for these restrictions first.");
 
@@ -154,7 +154,7 @@ public sealed class RestrictionService(
             db.Restrictions.Remove(from);
             await db.SaveChangesAsync(ct);
             await reconciler.RunAsync([intoId], ct);
-            await audit.LogAsync(modId, "Restrictions merged", null, $"{from.Name} → {into.Name} ({moved.Count(c => c.State != ChannelState.Deleted)} channels)");
+            await audit.LogAsync(modId, "Restrictions merged", null, $"{from.Name} → {into.Name} ({moved.Count(c => c.State is not ChannelState.Deleted)} channels)");
             return new OpResult(true, $"Merged **{from.Name}** into **{into.Name}**.");
         });
 

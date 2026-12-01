@@ -23,7 +23,7 @@ public class CommandTests
         var names = interactions.SlashCommands.Select(c =>
         {
             var parts = new List<string> { c.Name };
-            for (var m = c.Module; m != null; m = m.Parent)
+            for (var m = c.Module; m is not null; m = m.Parent)
                 if (m.IsSlashGroup) parts.Insert(0, m.SlashGroupName);
             return string.Join(' ', parts);
         }).ToHashSet();

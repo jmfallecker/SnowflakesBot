@@ -67,7 +67,7 @@ internal sealed class FakeGuild
 
         if (oneAtATime)
         {
-            var counts = Channels.Where(c => c.ParentId != null).GroupBy(c => c.ParentId!.Value).ToDictionary(g => g.Key, g => g.Count());
+            var counts = Channels.Where(c => c.ParentId is not null).GroupBy(c => c.ParentId!.Value).ToDictionary(g => g.Key, g => g.Count());
             var order = SafeMoveOrder.Order(counts, Channels.ToDictionary(c => c.Id, c => c.ParentId), plan.Placements,
                 Managed.ToDictionary(m => m.DiscordId, m => m.Page), Managed.Select(m => m.DiscordId).ToList(), PageSize);
             foreach (var m in order)
@@ -91,7 +91,7 @@ internal sealed class FakeGuild
 
     private void CheckCapacity()
     {
-        int max = Channels.Where(c => c.ParentId != null).GroupBy(c => c.ParentId).Select(g => g.Count()).DefaultIfEmpty(0).Max();
+        int max = Channels.Where(c => c.ParentId is not null).GroupBy(c => c.ParentId).Select(g => g.Count()).DefaultIfEmpty(0).Max();
         MaxSeenInCategory = Math.Max(MaxSeenInCategory, max);
     }
 

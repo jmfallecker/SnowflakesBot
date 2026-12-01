@@ -20,7 +20,7 @@ public sealed class MemberModule(
             return;
         }
         await DeferAsync(ephemeral: true);
-        await ReplyAsync(await channels.RequestAsync(Context.User.Id, account, restriction, posting == PostingSetting.open));
+        await ReplyAsync(await channels.RequestAsync(Context.User.Id, account, restriction, posting is PostingSetting.open));
     }
 
     [SlashCommand("posting", "Choose whether other members can post in your channel")]
@@ -29,14 +29,14 @@ public sealed class MemberModule(
         await using (var db = await dbf.CreateDbContextAsync())
         {
             var ac = await db.AccountChannels.FindAsync(Context.Channel.Id);
-            if (ac == null || ac.State == ChannelState.Deleted || ac.OwnerUserId != Context.User.Id)
+            if (ac is null || ac.State is ChannelState.Deleted || ac.OwnerUserId != Context.User.Id)
             {
                 await ReplyAsync("Run this in your own account channel.");
                 return;
             }
         }
         await DeferAsync(ephemeral: true);
-        await ReplyAsync(await channels.SetPostingAsync(Context.Channel.Id, setting == PostingSetting.open, Context.User.Id));
+        await ReplyAsync(await channels.SetPostingAsync(Context.Channel.Id, setting is PostingSetting.open, Context.User.Id));
     }
 }
 

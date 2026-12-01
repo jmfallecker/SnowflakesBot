@@ -34,7 +34,7 @@ public sealed class LookalikeService(
         foreach (var a in alerts)
         {
             var cat = snap.FirstOrDefault(c => c.Id == a.CategoryId);
-            if (cat == null) { db.LookalikeAlerts.Remove(a); continue; }
+            if (cat is null) { db.LookalikeAlerts.Remove(a); continue; }
             if (a.LastRemindedUtc > now.AddHours(-23)) continue;
             a.LastRemindedUtc = now;
             await PostAsync(cat, a.HasChannels, snap.Count(c => c.ParentId == cat.Id), reminder: true);
@@ -48,16 +48,16 @@ public sealed class LookalikeService(
         if (await db.RestrictionCategories.AnyAsync(c => c.DiscordId == categoryId)) return;
         var alert = await db.LookalikeAlerts.FindAsync(categoryId);
         var cat = snap.FirstOrDefault(c => c.Id == categoryId);
-        var match = cat == null ? null : Naming.Match(name, await db.Restrictions.AsNoTracking().ToListAsync());
+        var match = cat is null ? null : Naming.Match(name, await db.Restrictions.AsNoTracking().ToListAsync());
 
-        if (match == null)
+        if (match is null)
         {
             // Deleted or renamed out of the scheme: resolved.
-            if (alert != null) { db.LookalikeAlerts.Remove(alert); await db.SaveChangesAsync(); }
+            if (alert is not null) { db.LookalikeAlerts.Remove(alert); await db.SaveChangesAsync(); }
             return;
         }
         int children = snap.Count(c => c.ParentId == categoryId);
-        if (alert != null)
+        if (alert is not null)
         {
             alert.HasChannels = children > 0;
             alert.RestrictionId = match.Value.RestrictionId;
@@ -97,10 +97,10 @@ public sealed class LookalikeService(
         {
             var alert = await db.LookalikeAlerts.FindAsync(categoryId);
             var cat = snap.FirstOrDefault(c => c.Id == categoryId);
-            if (alert == null || cat == null) return OpResult.Fail("That alert is no longer open.");
-            if (alert.Status == LookalikeStatus.Approved) return OpResult.Fail("Already approved.");
+            if (alert is null || cat is null) return OpResult.Fail("That alert is no longer open.");
+            if (alert.Status is LookalikeStatus.Approved) return OpResult.Fail("Already approved.");
             var match = Naming.Match(cat.Name, await db.Restrictions.ToListAsync());
-            if (match == null) return OpResult.Fail("The category no longer matches a restriction's naming scheme.");
+            if (match is null) return OpResult.Fail("The category no longer matches a restriction's naming scheme.");
 
             db.RestrictionCategories.Add(new RestrictionCategory
             {
@@ -120,7 +120,7 @@ public sealed class LookalikeService(
     {
         await using var db = await dbf.CreateDbContextAsync();
         var alert = await db.LookalikeAlerts.FindAsync(categoryId);
-        if (alert == null) return OpResult.Fail("That alert is no longer open.");
+        if (alert is null) return OpResult.Fail("That alert is no longer open.");
         alert.Status = LookalikeStatus.Declined;
         alert.DecidedBy = modId;
         alert.DecidedUtc = DateTime.UtcNow;

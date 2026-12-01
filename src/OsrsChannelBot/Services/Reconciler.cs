@@ -45,7 +45,7 @@ public sealed class Reconciler(
                 own.ExpectRename(r.CategoryId);
                 await rest.ModifyChannelAsync(r.CategoryId, name: r.Name, ct: ct);
                 var row = await db.RestrictionCategories.FindAsync([r.CategoryId], ct);
-                if (row != null) row.Page = r.Page;
+                if (row is not null) row.Page = r.Page;
                 renamed++;
             }
             await db.SaveChangesAsync(ct);
@@ -71,7 +71,7 @@ public sealed class Reconciler(
                 own.ExpectDelete(id);
                 await rest.DeleteChannelAsync(id, ct);
                 var row = await db.RestrictionCategories.FindAsync([id], ct);
-                if (row != null) db.RestrictionCategories.Remove(row);
+                if (row is not null) db.RestrictionCategories.Remove(row);
                 deletedIds.Add(id);
                 deleted++;
             }
@@ -109,7 +109,7 @@ public sealed class Reconciler(
         BotDbContext db, IReadOnlyList<GuildChannel> snap, Restriction r, CategoryKind kind, int page, CancellationToken ct)
     {
         var name = Naming.Category(r.Name, kind, page);
-        var template = kind == CategoryKind.Archive
+        var template = kind is CategoryKind.Archive
             ? Permissions.ArchiveCategory(guild.PermContext)
             : ActiveTemplate(db, snap, r.Id);
         own.ExpectCategoryName(name);
@@ -130,7 +130,7 @@ public sealed class Reconciler(
             .Where(c => c.RestrictionId == restrictionId && c.Kind == CategoryKind.Active)
             .AsEnumerable()
             .Select(c => snap.FirstOrDefault(s => s.Id == c.DiscordId) is { } s ? (c.Page, s) : default)
-            .Where(x => x.s != null)
+            .Where(x => x.s is not null)
             .OrderBy(x => x.Page).ThenBy(x => x.s.Position)
             .Select(x => x.s)
             .FirstOrDefault();
@@ -140,7 +140,7 @@ public sealed class Reconciler(
     /// <summary>Desired overwrites for an account channel in its current state (spec §7, §9).</summary>
     public List<OverwriteSpec> DesiredOverwrites(
         AccountChannel ac, IReadOnlyList<OverwriteSpec> template, IEnumerable<OverwriteSpec> current) =>
-        ac.State == ChannelState.Active
+        ac.State is ChannelState.Active
             ? Permissions.ActiveChannel(guild.PermContext, template, ac.OwnerUserId, ac.AllowOthersToPost, current)
             : Permissions.ArchivedChannel(guild.PermContext, template, ac.OwnerUserId, current);
 
@@ -201,12 +201,12 @@ public sealed class Reconciler(
             await rest.UpdatePositionsAsync(bulk, ct);
             return false;
         }
-        catch (DiscordRestException e) when (e.Status == HttpStatusCode.BadRequest)
+        catch (DiscordRestException e) when (e.Status is HttpStatusCode.BadRequest)
         {
             log.LogWarning("Bulk position update rejected ({Message}); moving channels one at a time", e.Message);
         }
 
-        var counts = snap.Where(c => c.ParentId != null).GroupBy(c => c.ParentId!.Value)
+        var counts = snap.Where(c => c.ParentId is not null).GroupBy(c => c.ParentId!.Value)
             .ToDictionary(g => g.Key, g => g.Count());
         var parents = snap.ToDictionary(c => c.Id, c => c.ParentId);
         var pageOf = input.Managed.ToDictionary(m => m.DiscordId, m => m.Page);
@@ -234,13 +234,13 @@ public sealed class Reconciler(
         foreach (var group in managed.GroupBy(m => (m.RestrictionId, m.Kind)))
         {
             if (blocked.Contains(group.Key.RestrictionId)) continue;
-            var desired = group.Key.Kind == CategoryKind.Archive
+            var desired = group.Key.Kind is CategoryKind.Archive
                 ? Permissions.ArchiveCategory(guild.PermContext)
                 : ActiveTemplate(db, snap, group.Key.RestrictionId).ToList();
             foreach (var cat in group)
             {
                 if (!byId.TryGetValue(cat.DiscordId, out var ch)) continue;
-                if (group.Key.Kind == CategoryKind.Active && cat.Page == group.Min(g => g.Page)) continue;
+                if (group.Key.Kind is CategoryKind.Active && cat.Page == group.Min(g => g.Page)) continue;
                 if (Permissions.SameSet(desired, ch.Overwrites)) continue;
                 await rest.ModifyChannelAsync(cat.DiscordId, overwrites: desired, ct: ct);
                 fixedCount++;

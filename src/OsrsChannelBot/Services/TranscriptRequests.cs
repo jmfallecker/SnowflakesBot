@@ -20,19 +20,19 @@ public sealed class TranscriptRequests(
         var now = DateTime.UtcNow;
         await using var db = await dbf.CreateDbContextAsync();
         var mine = await db.AccountChannels.AsNoTracking().Where(c => c.OwnerUserId == ownerId).ToListAsync();
-        return mine.Where(c => c.ExportedUtc != null && (
+        return mine.Where(c => c.ExportedUtc is not null && (
             c.State is ChannelState.Archived or ChannelState.Deleting
-            || (c.State == ChannelState.Deleted && c.DeletedUtc > now - O.OwnerRequestWindow))).ToList();
+            || (c.State is ChannelState.Deleted && c.DeletedUtc > now - O.OwnerRequestWindow))).ToList();
     }
 
     public async Task<OpResult> RequestAsync(ulong ownerId, string account)
     {
         var ac = (await EligibleAsync(ownerId)).FirstOrDefault(c => c.AccountName.Equals(account, StringComparison.OrdinalIgnoreCase));
-        if (ac == null) return OpResult.Fail("You have no channel by that name whose transcript can be requested.");
+        if (ac is null) return OpResult.Fail("You have no channel by that name whose transcript can be requested.");
 
         await using var db = await dbf.CreateDbContextAsync();
         var existing = await db.TranscriptRequests.Where(r => r.ChannelId == ac.DiscordId).ToListAsync();
-        if (existing.Any(r => r.Status == RequestStatus.Pending))
+        if (existing.Any(r => r.Status is RequestStatus.Pending))
             return OpResult.Fail("A request for this transcript is already waiting for moderators.");
         if (existing.Count(r => r.Status is RequestStatus.Approved or RequestStatus.AutoApproved) >= O.MaxTranscriptRequestsPerChannel)
             return OpResult.Fail("This transcript has already been sent the maximum number of times.");
@@ -60,15 +60,15 @@ public sealed class TranscriptRequests(
     {
         await using var db = await dbf.CreateDbContextAsync();
         var req = await db.TranscriptRequests.FindAsync(requestId);
-        if (req == null) return OpResult.Fail("Unknown request.");
-        if (req.Status != RequestStatus.Pending) return OpResult.Fail($"This request is already {req.Status}.");
+        if (req is null) return OpResult.Fail("Unknown request.");
+        if (req.Status is not RequestStatus.Pending) return OpResult.Fail($"This request is already {req.Status}.");
         req.Status = approve ? RequestStatus.Approved : RequestStatus.Denied;
         req.DecidedBy = modId;
         req.DecidedUtc = DateTime.UtcNow;
         req.DenyReason = denyReason;
         await db.SaveChangesAsync();
         await audit.LogAsync(modId, approve ? "Transcript request approved" : "Transcript request denied", req.ChannelId,
-            $"request #{req.Id}" + (denyReason != null ? $": {denyReason}" : ""));
+            $"request #{req.Id}" + (denyReason is not null ? $": {denyReason}" : ""));
 
         if (approve) await DeliverAsync(req.Id);
         else await guild.DmAsync(req.RequesterId, $"Your transcript request was denied by moderators. Reason: {denyReason}");
@@ -97,12 +97,12 @@ public sealed class TranscriptRequests(
     {
         await using var db = await dbf.CreateDbContextAsync();
         var req = await db.TranscriptRequests.FindAsync(requestId);
-        if (req == null) return;
+        if (req is null) return;
         var expires = DateTimeOffset.UtcNow + O.TranscriptLinkLifetime;
         try
         {
             var link = await store.TryCreateLinkAsync(req.ChannelId, expires, CancellationToken.None);
-            if (link == null)
+            if (link is null)
             {
                 await StartRehydrationAsync(req.ChannelId, req.RequesterId, requestId);
                 await guild.DmAsync(req.RequesterId, "Your transcript request was approved. The transcript is being retrieved from long-term storage; you'll get the link when it's ready (up to about 15 hours).");
@@ -134,17 +134,17 @@ public sealed class TranscriptRequests(
         var ac = await db.AccountChannels.AsNoTracking()
             .Where(c => c.OwnerUserId == ownerId).ToListAsync();
         var channel = ac.FirstOrDefault(c => c.AccountName.Equals(account, StringComparison.OrdinalIgnoreCase));
-        if (channel == null) return "You have no channel by that name.";
+        if (channel is null) return "You have no channel by that name.";
         var req = await db.TranscriptRequests.AsNoTracking()
             .Where(r => r.ChannelId == channel.DiscordId).OrderByDescending(r => r.RequestedUtc).FirstOrDefaultAsync();
-        if (req == null) return "You haven't requested this transcript.";
+        if (req is null) return "You haven't requested this transcript.";
         return req.Status switch
         {
             RequestStatus.Pending => $"Pending. If nobody decides, it is approved on {Fmt.When(req.DueUtc)}.",
             RequestStatus.Denied => $"Denied. Reason: {req.DenyReason}",
-            _ when req.LinkUrl != null && req.LinkExpiresUtc > DateTime.UtcNow =>
+            _ when req.LinkUrl is not null && req.LinkExpiresUtc > DateTime.UtcNow =>
                 $"Approved. Link (works until {Fmt.When(req.LinkExpiresUtc!.Value)}): {req.LinkUrl}",
-            _ when req.LinkUrl != null => "Approved. The link has expired.",
+            _ when req.LinkUrl is not null => "Approved. The link has expired.",
             _ => "Approved. The transcript is being retrieved; the link will arrive by DM when it's ready.",
         };
     }
@@ -156,8 +156,8 @@ public sealed class TranscriptRequests(
             return "No transcript is stored for that channel.";
         var expires = DateTimeOffset.UtcNow + O.TranscriptLinkLifetime;
         var link = await store.TryCreateLinkAsync(channelId, expires, CancellationToken.None);
-        await audit.LogAsync(modId, "Transcript link", channelId, link == null ? "rehydration started" : "link issued");
-        if (link != null)
+        await audit.LogAsync(modId, "Transcript link", channelId, link is null ? "rehydration started" : "link issued");
+        if (link is not null)
         {
             await cost.RecordReadAsync(link.Value.Bytes);
             return $"Transcript link (works until {Fmt.When(expires.UtcDateTime)}): {link.Value.Link}";

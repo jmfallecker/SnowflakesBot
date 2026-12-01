@@ -37,7 +37,7 @@ public static class Permissions
             Deny(result, ctx.EveryoneRoleId, OverwriteType.Role, Posting);
             foreach (var o in template)
             {
-                if (o.Type != OverwriteType.Role || o.Id == ctx.EveryoneRoleId || ctx.ModeratorRoleIds.Contains(o.Id)) continue;
+                if (o.Type is not OverwriteType.Role || o.Id == ctx.EveryoneRoleId || ctx.ModeratorRoleIds.Contains(o.Id)) continue;
                 if ((o.Allow & SendMessages) != 0) Deny(result, o.Id, OverwriteType.Role, Posting);
             }
             // Moderators can always post.

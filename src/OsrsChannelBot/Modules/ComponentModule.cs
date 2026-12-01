@@ -49,7 +49,7 @@ public sealed class ComponentModule(
     public async Task StorageApprove(string id)
     {
         var suggested = await storage.SuggestedLimitAsync(int.Parse(id, CultureInfo.InvariantCulture));
-        if (suggested == null) { await ReplyAsync("Unknown request."); return; }
+        if (suggested is null) { await ReplyAsync("Unknown request."); return; }
         var gb = (suggested.Value / (double)(1L << 30)).ToString("0.##", CultureInfo.InvariantCulture);
         var modal = new ModalBuilder()
             .WithTitle("New storage limit")

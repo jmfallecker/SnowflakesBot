@@ -21,7 +21,7 @@ public sealed class ActivityTracker(
         if (m.Author.IsBot || m.Channel is not IGuildChannel) return;
         await using var db = await dbf.CreateDbContextAsync();
         var ac = await db.AccountChannels.FindAsync(m.Channel.Id);
-        if (ac == null || ac.State == ChannelState.Deleted || m.Author.Id != ac.OwnerUserId) return;
+        if (ac is null || ac.State is ChannelState.Deleted || m.Author.Id != ac.OwnerUserId) return;
 
         var at = m.Timestamp.UtcDateTime;
         if (at > ac.LastOwnerPostUtc) ac.LastOwnerPostUtc = at;
@@ -40,7 +40,7 @@ public sealed class ActivityTracker(
             .Where(i => i.ChannelId == channelId && messageIds.Contains(i.MessageId)).ToListAsync();
         if (images.Count == 0) return;
         var ac = await db.AccountChannels.FindAsync(channelId);
-        if (ac != null) ac.ImageBytesUsed = Math.Max(0, ac.ImageBytesUsed - images.Sum(i => i.Bytes));
+        if (ac is not null) ac.ImageBytesUsed = Math.Max(0, ac.ImageBytesUsed - images.Sum(i => i.Bytes));
         db.ChannelImages.RemoveRange(images);
         await db.SaveChangesAsync();
     }
@@ -115,7 +115,7 @@ public sealed class ActivityTracker(
         if (await client.Rest.GetChannelAsync(channelId) is not IMessageChannel ch) return;
         await using var db = await dbf.CreateDbContextAsync(ct);
         var ac = await db.AccountChannels.FindAsync([channelId], ct);
-        if (ac == null) return;
+        if (ac is null) return;
         var start = ac.LastOwnerPostUtc;
         double? warn = null;
         await foreach (var m in MessageHistory.ReadAfterAsync(ch, SnowflakeUtils.ToSnowflake(start), ct))
@@ -136,7 +136,7 @@ public sealed class ActivityTracker(
         if (await client.Rest.GetChannelAsync(channelId) is not IMessageChannel ch) return;
         await using var db = await dbf.CreateDbContextAsync(ct);
         var ac = await db.AccountChannels.FindAsync([channelId], ct);
-        if (ac == null) return;
+        if (ac is null) return;
 
         var seen = new HashSet<(ulong, ulong)>();
         var fresh = new List<ChannelImage>();

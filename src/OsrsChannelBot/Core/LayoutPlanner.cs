@@ -99,7 +99,7 @@ public static class LayoutPlanner
             }
 
             // An Active restriction keeps its first category even when empty; empty archive pages go.
-            int keep = Math.Max(PagesNeeded(input, r.Id, kind), kind == CategoryKind.Active ? 1 : 0);
+            int keep = Math.Max(PagesNeeded(input, r.Id, kind), kind is CategoryKind.Active ? 1 : 0);
             for (int p = 0; p < cats.Count; p++)
             {
                 if (p >= keep)

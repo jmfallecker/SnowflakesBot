@@ -25,7 +25,7 @@ public sealed class ChannelService(
             await using var db = await dbf.CreateDbContextAsync(ct);
             var restrictions = await db.Restrictions.ToListAsync(ct);
             var r = restrictions.FirstOrDefault(x => string.Equals(x.Name, restrictionName, StringComparison.OrdinalIgnoreCase));
-            if (r == null)
+            if (r is null)
                 return OpResult.Fail("Unknown restriction. Valid restrictions: " +
                     string.Join(", ", restrictions.Select(x => x.Name).Order(NaturalComparer.Instance)));
 
@@ -48,7 +48,7 @@ public sealed class ChannelService(
                 .Where(c => c.RestrictionId == r.Id && c.Kind == CategoryKind.Active).OrderBy(c => c.Page).ToListAsync(ct);
             pages = pages.Where(p => snap.Any(s => s.Id == p.DiscordId)).ToList();
             var last = pages.LastOrDefault();
-            bool needNew = last == null || snap.Count(c => c.ParentId == last.DiscordId) >= O.PageSize;
+            bool needNew = last is null || snap.Count(c => c.ParentId == last.DiscordId) >= O.PageSize;
 
             if (snap.Count + 1 + (needNew ? 1 : 0) > O.MaxServerChannels)
             {
@@ -85,8 +85,8 @@ public sealed class ChannelService(
         {
             await using var db = await dbf.CreateDbContextAsync(ct);
             var ac = await db.AccountChannels.FindAsync([channelId], ct);
-            if (ac == null) return OpResult.Fail("That isn't a managed account channel.");
-            if (ac.State != ChannelState.Active) return OpResult.Fail($"That channel is {ac.State}, not Active.");
+            if (ac is null) return OpResult.Fail("That isn't a managed account channel.");
+            if (ac.State is not ChannelState.Active) return OpResult.Fail($"That channel is {ac.State}, not Active.");
             ac.State = ChannelState.Archived;
             ac.ArchivedUtc = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
@@ -102,12 +102,12 @@ public sealed class ChannelService(
         {
             await using var db = await dbf.CreateDbContextAsync(ct);
             var ac = await db.AccountChannels.FindAsync([channelId], ct);
-            if (ac == null) return OpResult.Fail("That isn't a managed account channel.");
+            if (ac is null) return OpResult.Fail("That isn't a managed account channel.");
             if (ac.State is not (ChannelState.Archived or ChannelState.Deleting))
                 return OpResult.Fail($"That channel is {ac.State}, not Archived.");
             ac.State = ChannelState.Active;
             ac.ArchivedUtc = null;
-            if (ac.ExportedUtc != null)
+            if (ac.ExportedUtc is not null)
             {
                 await transcripts.DeleteBundleAsync(channelId, ct);
                 ac.TranscriptUri = null;
@@ -126,7 +126,7 @@ public sealed class ChannelService(
         {
             await using var db = await dbf.CreateDbContextAsync(ct);
             var ac = await db.AccountChannels.FindAsync([channelId], ct);
-            if (ac == null || ac.State == ChannelState.Deleted) return OpResult.Fail("That isn't a managed account channel.");
+            if (ac is null || ac.State is ChannelState.Deleted) return OpResult.Fail("That isn't a managed account channel.");
             ac.AllowOthersToPost = open;
             await db.SaveChangesAsync(ct);
             await reconciler.ApplyChannelPermissionsAsync(db, ac, ct);
@@ -140,7 +140,7 @@ public sealed class ChannelService(
         {
             await using var db = await dbf.CreateDbContextAsync(ct);
             var ac = await db.AccountChannels.FindAsync([channelId], ct);
-            if (ac == null || ac.State != ChannelState.Deleting) return;
+            if (ac is null || ac.State is not ChannelState.Deleting) return;
             own.ExpectDelete(channelId);
             await rest.DeleteChannelAsync(channelId, ct);
             ac.State = ChannelState.Deleted;

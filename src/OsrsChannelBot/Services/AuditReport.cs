@@ -25,8 +25,8 @@ public sealed class AuditReport(
         var sb = new StringBuilder("**Audit**\n");
 
         sb.Append($"Capacity: **{snap.Count}/{O.MaxServerChannels}** channels ({(double)snap.Count / O.MaxServerChannels:P0}; alert at {O.CapacityAlertThreshold:P0}).\n");
-        sb.Append($"Managed channels: {channels.Count(c => c.State == ChannelState.Active)} active, " +
-                  $"{channels.Count(c => c.State == ChannelState.Archived)} archived, {channels.Count(c => c.State == ChannelState.Deleting)} deleting.\n");
+        sb.Append($"Managed channels: {channels.Count(c => c.State is ChannelState.Active)} active, " +
+                  $"{channels.Count(c => c.State is ChannelState.Archived)} archived, {channels.Count(c => c.State is ChannelState.Deleting)} deleting.\n");
         var anchor = await settings.GetAnchorAsync();
         sb.Append($"Anchor: {(anchor is { } a ? $"<#{a}>" : "none (bottom of the list)")}. Lifecycle dry run: {(O.LifecycleDryRun ? "**on**" : "off")}.\n");
 
@@ -58,7 +58,7 @@ public sealed class AuditReport(
         }
 
         var now = DateTime.UtcNow;
-        var soon = channels.Where(c => !LifecycleMath.IsExempt(c, now)).Select(c => c.State == ChannelState.Active
+        var soon = channels.Where(c => !LifecycleMath.IsExempt(c, now)).Select(c => c.State is ChannelState.Active
                 ? (c, Action: "archive", At: LifecycleMath.ArchiveDate(c, O))
                 : (c, Action: "delete", At: LifecycleMath.DeleteDate(c, O)))
             .Where(x => x.At <= now.AddDays(14)).OrderBy(x => x.At).ToList();
@@ -67,7 +67,7 @@ public sealed class AuditReport(
 
         sb.Append($"\nPending rehydrations: {await transcripts.PendingRehydrationsAsync()}\n");
         var latest = await cost.LatestAsync();
-        sb.Append(latest == null
+        sb.Append(latest is null
             ? "Cost estimate: not computed yet.\n"
             : $"Cost estimate this month: **${latest.EstimatedMonthUsd:0.00}** (Cold {Fmt.Bytes(latest.ColdBytes)}, Archive {Fmt.Bytes(latest.ArchiveBytes)}, as of {latest.DayUtc:yyyy-MM-dd}; alert at ${O.CostAlertUsd:0.00}).\n");
         return sb.ToString();

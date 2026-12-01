@@ -41,7 +41,7 @@ public sealed class Scheduler(
         var slot = now.Date + guild.Options.DailyRunAtUtc;
         if (now < slot) slot = slot.AddDays(-1);
         var last = await settings.GetAsync(Settings.LastDailyRunKey);
-        return last == null || DateTime.Parse(last, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) < slot;
+        return last is null || DateTime.Parse(last, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) < slot;
     }
 
     private async Task Safe(string name, Func<Task> job)

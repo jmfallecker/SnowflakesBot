@@ -13,7 +13,7 @@ public static class Naming
     /// <summary>Category name for a page: "N", "N (2)", "Archive - N", "Archive - N (2)".</summary>
     public static string Category(string restriction, CategoryKind kind, int page)
     {
-        var name = kind == CategoryKind.Archive ? ArchivePrefix + restriction : restriction;
+        var name = kind is CategoryKind.Archive ? ArchivePrefix + restriction : restriction;
         return page > 1 ? $"{name} ({page})" : name;
     }
 
@@ -23,10 +23,10 @@ public static class Naming
         if (categoryName.StartsWith(ArchivePrefix, StringComparison.Ordinal))
         {
             var page = ParsePage(categoryName[ArchivePrefix.Length..], restriction);
-            if (page != null) return (CategoryKind.Archive, page.Value);
+            if (page is not null) return (CategoryKind.Archive, page.Value);
         }
         var active = ParsePage(categoryName, restriction);
-        return active == null ? null : (CategoryKind.Active, active.Value);
+        return active is null ? null : (CategoryKind.Active, active.Value);
     }
 
     public static CategoryNameMatch? Match(string categoryName, IEnumerable<Restriction> restrictions)
@@ -34,7 +34,7 @@ public static class Naming
         foreach (var r in restrictions)
         {
             var m = Parse(categoryName, r.Name);
-            if (m != null) return new CategoryNameMatch(r.Id, m.Value.Kind, m.Value.Page);
+            if (m is not null) return new CategoryNameMatch(r.Id, m.Value.Kind, m.Value.Page);
         }
         return null;
     }

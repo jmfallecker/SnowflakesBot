@@ -31,10 +31,10 @@ public sealed class BotHost(
         {
             var ctx = new SocketInteractionContext(client, i);
             var result = await interactions.ExecuteCommandAsync(ctx, services);
-            if (!result.IsSuccess && result.Error != InteractionCommandError.UnknownCommand)
+            if (!result.IsSuccess && result.Error is not InteractionCommandError.UnknownCommand)
             {
                 log.LogWarning("Interaction failed: {Error} {Reason}", result.Error, result.ErrorReason);
-                var text = result.Error == InteractionCommandError.UnmetPrecondition ? result.ErrorReason : "Something went wrong.";
+                var text = result.Error is InteractionCommandError.UnmetPrecondition ? result.ErrorReason : "Something went wrong.";
                 try
                 {
                     if (i.HasResponded) await i.FollowupAsync(text, ephemeral: true);
@@ -123,7 +123,7 @@ public sealed class BotHost(
         if (after is SocketCategoryChannel cat && before is SocketCategoryChannel old && old.Name != cat.Name)
         {
             var managed = await db.RestrictionCategories.FindAsync(cat.Id);
-            if (managed == null)
+            if (managed is null)
             {
                 await services.GetRequiredService<LookalikeService>().OnCategoryEventAsync(cat.Id, cat.Name);
             }
@@ -138,11 +138,11 @@ public sealed class BotHost(
 
         if (after is not SocketTextChannel text || before is not SocketTextChannel prev) return;
         var ac = await db.AccountChannels.FindAsync(text.Id);
-        if (ac == null || ac.State == ChannelState.Deleted)
+        if (ac is null || ac.State is ChannelState.Deleted)
         {
             // A staged channel moved out of its category by a mod is no longer part of the import.
             var item = await db.ImportItems.FindAsync(text.Id);
-            if (item != null && prev.CategoryId != text.CategoryId && text.CategoryId != item.SourceCategoryId)
+            if (item is not null && prev.CategoryId != text.CategoryId && text.CategoryId != item.SourceCategoryId)
             {
                 db.ImportItems.Remove(item);
                 await db.SaveChangesAsync();
@@ -198,7 +198,7 @@ public sealed class BotHost(
 
         if (await db.ImportItems.FindAsync(ch.Id) is { } item) db.ImportItems.Remove(item);
         var ac = await db.AccountChannels.FindAsync(ch.Id);
-        if (ac != null && ac.State != ChannelState.Deleted)
+        if (ac is not null && ac.State is not ChannelState.Deleted)
         {
             MarkDeletedByHand(ac);
             await audit.LogAsync(Audit.BotActor, "Deleted by hand", ch.Id, $"`{ac.AccountName}` was deleted by hand; no transcript");

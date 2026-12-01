@@ -24,11 +24,11 @@ public sealed class Settings(IDbContextFactory<BotDbContext> dbf, IOptions<BotOp
     {
         await using var db = await dbf.CreateDbContextAsync();
         var row = await db.Settings.FindAsync(key);
-        if (value == null)
+        if (value is null)
         {
-            if (row != null) db.Settings.Remove(row);
+            if (row is not null) db.Settings.Remove(row);
         }
-        else if (row == null) db.Settings.Add(new BotSetting { Key = key, Value = value });
+        else if (row is null) db.Settings.Add(new BotSetting { Key = key, Value = value });
         else row.Value = value;
         await db.SaveChangesAsync();
     }
@@ -37,7 +37,7 @@ public sealed class Settings(IDbContextFactory<BotDbContext> dbf, IOptions<BotOp
     public async Task<ulong?> GetAnchorAsync()
     {
         var v = await GetAsync(AnchorKey);
-        if (v == null) return options.Value.ManagedBlockAnchorCategoryId;
+        if (v is null) return options.Value.ManagedBlockAnchorCategoryId;
         return v.Length == 0 ? null : ulong.Parse(v, CultureInfo.InvariantCulture);
     }
 

@@ -28,7 +28,7 @@ public sealed class TranscriptStore
             _service = new BlobServiceClient(_o.BlobConnectionString);
     }
 
-    public bool Enabled => _service != null;
+    public bool Enabled => _service is not null;
 
     private BlobServiceClient Service => _service
         ?? throw new InvalidOperationException("Bot:BlobConnectionString is not configured; transcripts can't be stored.");
@@ -96,7 +96,7 @@ public sealed class TranscriptStore
                 var md5 = Convert.FromBase64String(f.GetProperty("md5").GetString()!);
                 var props = (await Transcripts.GetBlobClient(prefix + path).GetPropertiesAsync(cancellationToken: ct)).Value;
                 if (props.ContentLength != bytes) return (false, $"{path}: length {props.ContentLength} ≠ {bytes}", 0);
-                if (props.ContentHash == null || !props.ContentHash.AsSpan().SequenceEqual(md5))
+                if (props.ContentHash is null || !props.ContentHash.AsSpan().SequenceEqual(md5))
                     return (false, $"{path}: MD5 mismatch", 0);
                 total += bytes;
                 count++;
@@ -161,7 +161,7 @@ public sealed class TranscriptStore
         {
             any = true;
             var p = (await Rehydrated.GetBlobClient(blob.Name).GetPropertiesAsync(cancellationToken: ct)).Value;
-            if (p.CopyStatus is CopyStatus.Pending || p.ArchiveStatus != null || p.AccessTier == AccessTier.Archive)
+            if (p.CopyStatus is CopyStatus.Pending || p.ArchiveStatus is not null || p.AccessTier == AccessTier.Archive)
                 return false;
         }
         return any;

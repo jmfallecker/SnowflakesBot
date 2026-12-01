@@ -32,7 +32,7 @@ public static class MessageHistory
 
     public static bool IsImage(string? contentType, string? fileName) =>
         contentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true
-        || (contentType == null && fileName != null &&
+        || (contentType is null && fileName is not null &&
             Path.GetExtension(fileName).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".bmp");
 
     /// <summary>
@@ -49,8 +49,8 @@ public static class MessageHistory
         foreach (var e in m.Embeds)
         {
             var url = e.Image?.ProxyUrl ?? e.Image?.Url
-                      ?? (e.Type == EmbedType.Image ? e.Thumbnail?.ProxyUrl ?? e.Thumbnail?.Url : null);
-            if (url != null)
+                      ?? (e.Type is EmbedType.Image ? e.Thumbnail?.ProxyUrl ?? e.Thumbnail?.Url : null);
+            if (url is not null)
                 yield return new OwnerImage((ulong)i, 0, url, Path.GetFileName(new Uri(url).AbsolutePath));
             i++;
         }
@@ -94,16 +94,16 @@ public sealed class TranscriptBuilder(IHttpClientFactory httpFactory, IOptions<B
             foreach (var a in m.Attachments)
             {
                 var img = ownerImages.FirstOrDefault(i => i.AttachmentId == a.Id);
-                string? path = img == null ? null : await TryStoreAsync(img.Url, img.Bytes, img.FileName);
-                attachments.Add(new TAttachment(a.Filename, a.Size, path, path == null ? a.Url : null));
+                string? path = img is null ? null : await TryStoreAsync(img.Url, img.Bytes, img.FileName);
+                attachments.Add(new TAttachment(a.Filename, a.Size, path, path is null ? a.Url : null));
             }
             var embeds = new List<TEmbed>();
             int idx = 0;
             foreach (var e in m.Embeds)
             {
                 var img = ownerImages.FirstOrDefault(i => i.Bytes == 0 && i.AttachmentId == (ulong)idx++);
-                string? path = img == null ? null : await TryStoreAsync(img.Url, null, img.FileName);
-                embeds.Add(new TEmbed(e.Title, e.Description, e.Url, path ?? e.Image?.Url ?? e.Thumbnail?.Url, path != null));
+                string? path = img is null ? null : await TryStoreAsync(img.Url, null, img.FileName);
+                embeds.Add(new TEmbed(e.Title, e.Description, e.Url, path ?? e.Image?.Url ?? e.Thumbnail?.Url, path is not null));
             }
 
             var reply = (m as IUserMessage)?.ReferencedMessage?.Id ?? m.Reference?.MessageId.GetValueOrDefault();
@@ -232,16 +232,16 @@ public sealed class TranscriptBuilder(IHttpClientFactory httpFactory, IOptions<B
         foreach (var e in embeds)
         {
             sb.Append("<div class=e>");
-            if (e.Title != null) sb.Append($"<b>{H(e.Title)}</b><br>");
-            if (e.Description != null) sb.Append($"<div class=c>{H(e.Description)}</div>");
-            if (e.Image != null)
+            if (e.Title is not null) sb.Append($"<b>{H(e.Title)}</b><br>");
+            if (e.Description is not null) sb.Append($"<div class=c>{H(e.Description)}</div>");
+            if (e.Image is not null)
                 sb.Append(e.ImageStored ? $"<img loading=lazy src=\"{H(e.Image)}\">" : $"<a href=\"{H(e.Image)}\">image link</a>");
-            if (e.Url != null) sb.Append($"<a href=\"{H(e.Url)}\">{H(e.Url)}</a>");
+            if (e.Url is not null) sb.Append($"<a href=\"{H(e.Url)}\">{H(e.Url)}</a>");
             sb.Append("</div>");
         }
         foreach (var a in attachments)
         {
-            if (a.Path != null) sb.Append($"<img loading=lazy src=\"{H(a.Path)}\" alt=\"{H(a.FileName)}\">");
+            if (a.Path is not null) sb.Append($"<img loading=lazy src=\"{H(a.Path)}\" alt=\"{H(a.FileName)}\">");
             else sb.Append($"<div class=r>📎 <a href=\"{H(a.Url)}\">{H(a.FileName)}</a> ({a.Size:N0} bytes)</div>");
         }
         sb.Append("</div>");

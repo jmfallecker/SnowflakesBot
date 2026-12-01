@@ -47,7 +47,7 @@ public sealed class GuildContext(DiscordSocketClient client, IOptions<BotOptions
         try
         {
             var user = await client.Rest.GetUserAsync(userId);
-            if (user == null) return false;
+            if (user is null) return false;
             var dm = await user.CreateDMChannelAsync();
             await dm.SendMessageAsync(text);
             return true;

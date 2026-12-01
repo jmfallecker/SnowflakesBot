@@ -50,7 +50,7 @@ public sealed class LifecycleService(
         foreach (var ac in ended)
         {
             var protect = ac.ExemptUntilUtc!.Value + O.ImportGrace;
-            if (ac.ProtectedUntilUtc == null || ac.ProtectedUntilUtc < protect) ac.ProtectedUntilUtc = protect;
+            if (ac.ProtectedUntilUtc is null || ac.ProtectedUntilUtc < protect) ac.ProtectedUntilUtc = protect;
             ac.ExemptUntilUtc = null;
             await audit.LogAsync(Audit.BotActor, "Exemption ended", ac.DiscordId, $"protected until {Fmt.When(protect)}");
         }
@@ -72,7 +72,7 @@ public sealed class LifecycleService(
     private async Task StepArchivedAsync(AccountChannel ac, DateTime now, CancellationToken ct)
     {
         var deleteAt = LifecycleMath.DeleteDate(ac, O);
-        if (now >= LifecycleMath.ExportDate(ac, O) && ac.ExportedUtc == null)
+        if (now >= LifecycleMath.ExportDate(ac, O) && ac.ExportedUtc is null)
         {
             if (DryRun) await DryRunNote(ac, "export the transcript of");
             else if (!await ExportAsync(ac.DiscordId, ct)) return;
@@ -86,7 +86,7 @@ public sealed class LifecycleService(
             await using (var db = await dbf.CreateDbContextAsync(ct))
             {
                 var row = await db.AccountChannels.FindAsync([ac.DiscordId], ct);
-                if (row == null || row.State != ChannelState.Archived) return;
+                if (row is null || row.State is not ChannelState.Archived) return;
                 row.State = ChannelState.Deleting;
                 await db.SaveChangesAsync(ct);
             }
@@ -103,12 +103,12 @@ public sealed class LifecycleService(
             .Where(w => w.ChannelId == ac.DiscordId && w.Kind == kind && w.IdlePeriodStartUtc == ac.LastOwnerPostUtc)
             .Select(w => w.Lead).ToListAsync(ct);
         var (send, mark) = LifecycleMath.DueWarning(target, leads, sent, now);
-        if (send == null) return;
+        if (send is null) return;
 
-        var action = kind == WarningKind.Archive ? "archived" : "deleted";
+        var action = kind is WarningKind.Archive ? "archived" : "deleted";
         var text = $"<@{ac.OwnerUserId}> This channel will be **{action}** on {Fmt.When(target)} because you haven't posted here since {Fmt.When(ac.LastOwnerPostUtc)}. Post here to keep this channel.";
         string? transcriptNote = null;
-        if (kind == WarningKind.Delete && ac.ExportedUtc != null)
+        if (kind is WarningKind.Delete && ac.ExportedUtc is not null)
         {
             transcriptNote = $"A transcript of the channel will be kept. You can ask moderators for a copy with `/transcript request account:{ac.AccountName}` until {Fmt.When(target + O.OwnerRequestWindow)}.";
             text += "\n" + transcriptNote;
@@ -125,7 +125,7 @@ public sealed class LifecycleService(
             log.LogWarning(e, "Couldn't post warning in {Channel}", ac.DiscordId);
             return;
         }
-        if (transcriptNote != null)
+        if (transcriptNote is not null)
             await guild.DmAsync(ac.OwnerUserId, $"Your channel for **{ac.AccountName}** will be deleted on {Fmt.When(target)}. Post in <#{ac.DiscordId}> to keep it.\n{transcriptNote}");
 
         foreach (var lead in mark)
@@ -183,9 +183,9 @@ public sealed class LifecycleService(
         AccountChannel ac;
         await using (var db = await dbf.CreateDbContextAsync(ct))
             ac = await db.AccountChannels.AsNoTracking().FirstAsync(c => c.DiscordId == channelId, ct);
-        if (ac.State != ChannelState.Deleting) return OpResult.Fail($"Channel is {ac.State}.");
+        if (ac.State is not ChannelState.Deleting) return OpResult.Fail($"Channel is {ac.State}.");
 
-        bool rebuild = ac.ExportedUtc == null || !await store.ExistsAsync(channelId, ct);
+        bool rebuild = ac.ExportedUtc is null || !await store.ExistsAsync(channelId, ct);
         if (!rebuild && await client.Rest.GetChannelAsync(channelId) is IMessageChannel ch)
         {
             var newer = await ch.GetMessagesAsync(ac.ExportLastMessageId ?? 0, Direction.After, 1).FlattenAsync();
